@@ -57,16 +57,33 @@ export const dataProvider = {
         const page = pagination?.currentPage || 1;
         const limit = pagination?.pageSize || 10;
 
+        // 🌟 1. Extract Sorting values
+        const sortField = sorters?.[0]?.field;
+        const sortOrder = sorters?.[0]?.order;
+
+        // 🌟 2. Map Refine filters to backend string inputs
+        // Refine UI search inputs typically use 'contains'. Status uses 'eq'.
+        const searchFilter = filters?.find((f) => 'operator' in f && f.operator === "contains");
+        const statusFilter = filters?.find((f) => 'operator' in f && f.operator === "eq" && f.field === "status");
+
+        const search = searchFilter && 'value' in searchFilter ? String(searchFilter.value) : undefined;
+        const status = statusFilter && 'value' in statusFilter ? String(statusFilter.value) : undefined;
+
+        // Common query arguments for both routes
+        const queryParams = {
+            page,
+            limit,
+            sortField,
+            sortOrder,
+            search,
+            status,
+        };
+
         // alert(`GET LIST RESOURCE = ${resource}`);
         if (resource === "leads-trash") {
             const res = await authHttpClient.get(
                 `${API_URL}/leads/trash`, {
-                params: {
-                    page,
-                    limit,
-                    sortField: sorters?.[0]?.field,
-                    sortOrder: sorters?.[0]?.order,
-                },
+                    params: queryParams,
             });
 
             return {
@@ -75,11 +92,9 @@ export const dataProvider = {
             };
         }
 
+        // Default fallback route
         const res = await authHttpClient.get(`${API_URL}/${resource}`, {
-            params: {
-                page,
-                limit,
-            },
+            params: queryParams, // 👈 Now applies sorting, searching, and filtering here too!,
         });
         return {
             data: res.data.data.items,   // 👈 FIX HERE
