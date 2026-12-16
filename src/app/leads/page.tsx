@@ -1,5 +1,6 @@
 "use client";
 
+import { useList, useOne } from "@refinedev/core";
 import { useTable } from "@refinedev/react-table";
 import { createColumnHelper } from "@tanstack/react-table";
 import React from "react";
@@ -11,7 +12,11 @@ import { EditButton } from "@/components/refine-ui/buttons/edit";
 import { ShowButton } from "@/components/refine-ui/buttons/show";
 import { DataTable } from "@/components/refine-ui/data-table/data-table";
 import { ListView, ListViewHeader } from "@/components/refine-ui/views/list-view";
-import { Badge } from "@/components/ui/badge";
+
+type Service = {
+  id: string | number;
+  name: string | null;
+};
 
 type Leads = {
   id: string;
@@ -19,13 +24,33 @@ type Leads = {
   phone?: string | null;
   email?: string | null;
   message?: string | null;
-  service_id?: string | number;
+  service_id?: Service["id"] | null;
   status?: string | number;
 };
 
+function ServiceNameById({ id }: { id: string }) {
+  const { result: service, query } = useOne<Service>({
+    resource: "services",
+    id,
+    queryOptions: { retry: false },
+    errorNotification: false,
+  });
+
+  return query.isLoading ? "Loading..." : service?.name || "—";
+}
+
 export default function LeadsList() {
+  const {
+    result: { data: services, total: serviceCount = 0 },
+    query: { isLoading: servicesLoading },
+  } = useList<Service>({
+    resource: "services",
+    pagination: { pageSize: 100 },
+  });
+
   const columns = React.useMemo(() => {
     const columnHelper = createColumnHelper<Leads>();
+    const serviceNames = new Map(services.map(({ id, name }) => [String(id), name]));
 
     return [
       columnHelper.accessor('name', {
@@ -52,6 +77,17 @@ export default function LeadsList() {
         id: 'service_id',
         header: 'Service',
         enableSorting: true,
+        cell: ({ getValue }) => {
+          const serviceId = getValue();
+          if (serviceId == null || serviceId === "") return "—";
+          if (servicesLoading) return "Loading...";
+
+          const id = String(serviceId);
+          if (!serviceNames.has(id) && services.length < serviceCount) {
+            return <ServiceNameById id={id} />;
+          }
+          return serviceNames.get(id) || "—";
+        },
       }),
       columnHelper.accessor('status', {
         id: 'status',
@@ -73,7 +109,7 @@ export default function LeadsList() {
         size: 290,
       }),
     ];
-  }, []);
+  }, [services, serviceCount, servicesLoading]);
 
   const table = useTable({
     columns,
@@ -84,6 +120,15 @@ export default function LeadsList() {
         currentPage: 1, // Use 'current' (or 'currentPage' depending on version)
         pageSize: 10,
         mode: "server", // Ensures pagination logic is active
+      },
+      sorters: {
+        initial: [
+          {
+            field: "id",
+            order: "desc",
+          },
+        ],
+        mode: "server", // 👈 Crucial to trigger database ORDER BY clauses
       },
     }
   });

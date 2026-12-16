@@ -63,27 +63,29 @@ export const dataProvider = {
 
         // 🌟 2. Map Refine filters to backend string inputs
         // Refine UI search inputs typically use 'contains'. Status uses 'eq'.
-        const searchFilter = filters?.find((f) => 'operator' in f && f.operator === "contains");
-        const statusFilter = filters?.find((f) => 'operator' in f && f.operator === "eq" && f.field === "status");
+        // const searchFilter = filters?.find((f) => 'operator' in f && f.operator === "contains");
+        // const statusFilter = filters?.find((f) => 'operator' in f && f.operator === "eq" && f.field === "status");
+        // inside dataProvider.getList logic:
+        const searchFilter = filters?.find(
+            (f) => "field" in f && f.field === "search" && f.operator === "contains"
+        );
+        const statusFilter = filters?.find(
+            (f) => "field" in f && f.field === "status" && f.operator === "eq"
+        );
+
 
         const search = searchFilter && 'value' in searchFilter ? String(searchFilter.value) : undefined;
         const status = statusFilter && 'value' in statusFilter ? String(statusFilter.value) : undefined;
 
         // Common query arguments for both routes
-        const queryParams = {
-            page,
-            limit,
-            sortField,
-            sortOrder,
-            search,
-            status,
-        };
+        const queryParams = { page, limit, sortField, sortOrder, search, status };
 
+        
         // alert(`GET LIST RESOURCE = ${resource}`);
         if (resource === "leads-trash") {
             const res = await authHttpClient.get(
                 `${API_URL}/leads/trash`, {
-                    params: queryParams,
+                params: queryParams, // 👈 Now applies sorting, searching, and filtering here too!
             });
 
             return {

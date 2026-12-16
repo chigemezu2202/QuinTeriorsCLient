@@ -1,8 +1,8 @@
 "use client";
 
-import { useShow, useOne } from "@refinedev/core";
+import { useInfiniteList, useShow } from "@refinedev/core";
+import { useEffect } from "react";
 import { ShowView, ShowViewHeader } from "@/components/refine-ui/views/show-view";
-import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,
@@ -12,20 +12,32 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 
+type Service = { id: string | number; name: string | null };
+
 export default function LeadsShow() {
-  const { result: record, query } = useShow({ resource: "leads" });
+  const { result: record, query: { isLoading } } = useShow({ resource: "leads" });
+  const serviceId = record?.service_id ?? record?.service?.id;
+  const serviceName = record?.service?.name || record?.service_name;
+  const needsService = !serviceName && serviceId != null && serviceId !== "";
   const {
-    result: service,
-    query: { isLoading: serviceIsLoading },
-  } = useOne({
+    query: { data, hasNextPage, fetchNextPage, isFetching, isError },
+  } = useInfiniteList<Service>({
     resource: "services",
-    id: record?.service_id || "",
-    queryOptions: {
-      enabled: !!record,
-    },
+    pagination: { pageSize: 100 },
+    queryOptions: { enabled: needsService },
   });
 
-  const { isLoading } = query;
+  const service = data?.pages
+    .flatMap((page) => page.data)
+    .find((item) => String(item.id) === String(serviceId));
+  const serviceIsLoading = needsService && !service && !isError && (isFetching || hasNextPage);
+
+  // The API exposes the service names through the paginated collection.
+  useEffect(() => {
+    if (serviceIsLoading && hasNextPage && !isFetching) {
+      void fetchNextPage();
+    }
+  }, [serviceIsLoading, hasNextPage, isFetching, fetchNextPage]);
 
   return (
     <ShowView>
@@ -62,7 +74,9 @@ export default function LeadsShow() {
             <Separator />
             <div>
               <h4 className="text-sm font-medium mb-2">Service</h4>
-              <p className="text-sm text-muted-foreground">{serviceIsLoading ? 'Loading...' : service?.data?.title || record?.service_id || '-'}</p>
+              <p className="text-sm text-muted-foreground">
+                {isLoading || serviceIsLoading ? "Loading..." : serviceName || service?.name || "—"}
+              </p>
             </div>
             <Separator />
             <div>

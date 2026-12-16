@@ -1,7 +1,7 @@
 "use client";
 
 import { Textarea } from "@/components/ui/textarea";
-import { useSelect } from "@refinedev/core";
+import { useList, useOne } from "@refinedev/core";
 import { useForm } from "@refinedev/react-hook-form";
 import { useRouter } from "next/navigation";
 
@@ -18,30 +18,60 @@ import {
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
+type Service = {
+  id: string | number;
+  name: string;
+};
+
 export default function LeadsEdit() {
   const router = useRouter();
 
   const {
-    refineCore: { onFinish, query },
+    refineCore: { onFinish, query, formLoading },
     ...form
   } = useForm({
     refineCoreProps: {},
   });
 
-  const { options: serviceOptions } = useSelect({
+  const lead = query?.data?.data;
+  const savedServiceId = String(lead?.service_id ?? lead?.service?.id ?? "");
+  const {
+    result: { data: services },
+    query: servicesQuery,
+  } = useList<Service>({
     resource: "services",
-    optionLabel: "name",
-    optionValue: "id",
-});
+    pagination: { pageSize: 100 },
+  });
 
-  function onSubmit(values: Record<string, any>) {
-    onFinish(values);
+  // A lead can reference a service outside the first page of options.
+  const needsSavedService = savedServiceId !== "" && !servicesQuery.isLoading &&
+    !services.some((service) => String(service.id) === savedServiceId);
+  const { result: savedService, query: savedServiceQuery } = useOne<Service>({
+    resource: "services",
+    id: savedServiceId,
+    queryOptions: { enabled: needsSavedService, retry: false },
+    errorNotification: false,
+  });
+
+  const serviceOptions = needsSavedService && savedService
+    ? [savedService, ...services]
+    : services;
+  const selectedId = String(form.watch("service_id") ?? savedServiceId);
+  const selectedService = serviceOptions.find((service) => String(service.id) === selectedId);
+  const loadingServices = query?.isLoading || servicesQuery.isLoading || savedServiceQuery.isLoading;
+  const canUpdate = lead && selectedService && !loadingServices && !formLoading && !form.formState.isSubmitting;
+
+  function onSubmit(values: Record<string, unknown>) {
+    if (!canUpdate) return;
+    return onFinish({ ...values, service_id: Number(selectedId) }).catch(() => {
+      // Refine displays the API error and sets any field errors.
+    });
   }
 
   return (
     <EditView>
       <EditViewHeader />
-<Form {...form}>
+      <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
           <FormField
             control={form.control}
@@ -118,34 +148,32 @@ export default function LeadsEdit() {
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Service</FormLabel>
-                <FormControl>
-                  {/* <Select
-                    onValueChange={field.onChange}
-                    value={field.value ? String(field.value) : ""}
-                  > */}
-                  <Select
-                    onValueChange={(value) => field.onChange(Number(value))}
-                    value={field.value ? String(field.value) : ""}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a service" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {serviceOptions?.map((option) => (
-                        <SelectItem
-                          key={option.value}
-                          value={String(option.value)}
-                        >
-                          {/* {option.label} */}
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </FormControl>
-                <FormMessage />
+                <Select
+                  disabled={loadingServices}
+                  value={selectedService ? selectedId : ""}
+                  onValueChange={(value) => {
+                    // Ignore empty changes while Radix mounts the async options.
+                    if (value) field.onChange(Number(value));
+                  }}
+                >
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue
+                        placeholder={loadingServices ? "Loading services..." : "Select a service"}
+                      />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {serviceOptions.map((service) => (
+                      <SelectItem key={service.id} value={String(service.id)}>
+                        {service.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage>
+                  {!loadingServices && !selectedService && "Select a service before updating this lead."}
+                </FormMessage>
               </FormItem>
             )}
           />
@@ -180,8 +208,7 @@ export default function LeadsEdit() {
           <div className="flex gap-2">
             <Button
               type="submit"
-              {...form.saveButtonProps}
-              disabled={form.formState.isSubmitting}
+              disabled={!canUpdate}
             >
               {form.formState.isSubmitting ? "Updating..." : "Update"}
             </Button>
