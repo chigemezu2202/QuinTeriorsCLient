@@ -33,12 +33,16 @@ type DeleteButtonProps = {
    * `meta` property is used when creating the URL for the related action and path.
    */
   meta?: Record<string, unknown>;
-} & React.ComponentProps<typeof Button>;
+} & Pick<Parameters<typeof useDeleteButton>[0], "onSuccess" | "successNotification" | "errorNotification">
+  & React.ComponentProps<typeof Button>;
 
 export const DeleteButton = React.forwardRef<
   React.ComponentRef<typeof Button>,
   DeleteButtonProps
->(({ resource, recordItemId, accessControl, meta, children, ...rest }, ref) => {
+>(({
+  resource, recordItemId, accessControl, meta, children,
+  onSuccess, successNotification, errorNotification, ...rest
+}, ref) => {
   const {
     hidden,
     disabled,
@@ -53,6 +57,9 @@ export const DeleteButton = React.forwardRef<
     id: recordItemId,
     accessControl,
     meta,
+    onSuccess,
+    successNotification,
+    errorNotification,
   });
   const [open, setOpen] = React.useState(false);
 
