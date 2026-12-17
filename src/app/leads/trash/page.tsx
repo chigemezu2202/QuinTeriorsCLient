@@ -1,142 +1,84 @@
 "use client";
 
-import React, { useState } from "react";
-import { useTable } from "@refinedev/react-table";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { createColumnHelper } from "@tanstack/react-table";
-import { dataProvider } from "@/providers/data-provider";
-import { DataTable } from "@/components/refine-ui/data-table/data-table";
-import { ListView, ListViewHeader } from "@/components/refine-ui/views/list-view";
-import { RestoreButton } from "@/components/refine-ui/buttons/restore";
+import { useInvalidate, useNotification, useOnError } from "@refinedev/core";
+import { useMutation } from "@tanstack/react-query";
+import { Trash2 } from "lucide-react";
 
-type Lead = {
-  id: number;
-  name: string;
-  phone: string;
-  email?: string;
-  message?: string;
-  service_id?: number;
-  status?: string;
-  deleted_at?: string;
+import { RestoreButton } from "@/components/refine-ui/buttons/restore";
+import { ListView, ListViewHeader } from "@/components/refine-ui/views/list-view";
+import { Badge } from "@/components/ui/badge";
+import { dataProvider } from "@/providers/data-provider";
+import { LeadsTable, type LeadActionProps } from "../_components/leads-table";
+
+type RestoreError = {
+  statusCode?: number;
+  response?: { status: number; data?: { error?: string } };
 };
 
-export default function LeadsTrashPage() {
-  const queryClient = useQueryClient();
+function RestoreLead({ id }: LeadActionProps) {
+  const invalidate = useInvalidate();
+  const { open } = useNotification();
+  const { mutate: handleAuthError } = useOnError();
 
-  // 🌟 1. Track search string changes locally first
-  const [searchVal, setSearchVal] = useState("");
+  const refreshLists = () =>
+    Promise.all([
+      invalidate({ resource: "leads-trash", invalidates: ["list"] }),
+      invalidate({ resource: "leads", invalidates: ["list"] }),
+    ]);
 
-  const restoreMutation = useMutation({
-    mutationFn: async (id: number) => {
-      return dataProvider.restoreLead(id);
-    },
+  const { mutate, isPending } = useMutation({
+    mutationFn: () => dataProvider.restoreLead(Number(id)),
+    // Report offline failures immediately instead of queuing a restore for later.
+    networkMode: "always",
+    retry: false,
     onSuccess: async () => {
-      await table.refineCore.tableQuery.refetch();
-      queryClient.invalidateQueries({ queryKey: ["leads"] });
-    }
-  });
+      await refreshLists();
+      open?.({ type: "success", message: "Lead restored" });
+    },
+    onError: async (error: RestoreError) => {
+      const status = error.response?.status ?? error.statusCode;
 
-  const columns = React.useMemo(() => {
-    const columnHelper = createColumnHelper<Lead>();
-    return [
-      columnHelper.accessor("name", { id: "name", header: "Name", enableSorting: true }),
-      columnHelper.accessor("phone", { id: "phone", header: "Phone", enableSorting: true }),
-      columnHelper.accessor("email", { id: "email", header: "Email", enableSorting: true }),
-      columnHelper.accessor("status", { id: "status", header: "Status", enableSorting: true }),
-      columnHelper.accessor("deleted_at", {
-        id: "deleted_at",
-        header: "Deleted At",
-        enableSorting: true,
-        cell: ({ getValue }) => getValue() ? new Date(getValue() as string).toLocaleString() : "-",
-      }),
-      columnHelper.display({
-        id: "actions",
-        header: "Actions",
-        cell: ({ row }) => (
-          <RestoreButton onRestore={() => restoreMutation.mutate(Number(row.original.id))} />
-        ),
-      }),
-    ];
-  }, [restoreMutation]);
+      if (status === 401) {
+        open?.({ type: "error", message: "Your session has expired. Please sign in again." });
+        handleAuthError(error.response ? error : { response: { status } });
+        return;
+      }
 
-  // 🌟 2. Headless Refine Table Hook Configuration
-  const table = useTable({
-    columns,
-    refineCoreProps: {
-      resource: "leads-trash",
-      syncWithLocation: false, // Prevents browser URL parameters from overriding state
-      pagination: {
-        currentPage: 1,
-        pageSize: 10,
-        mode: "server",
-      },
-      sorters: {
-        initial: [{ field: "deleted_at", order: "desc" }],
-        mode: "server",
-      },
+      if (status === 404) {
+        open?.({ type: "error", message: "This lead is no longer in Trash." });
+        await refreshLists();
+        return;
+      }
+
+      const message = error.response?.data?.error;
+      if (status === 400 && typeof message === "string" && message.trim()) {
+        open?.({ type: "error", message });
+        return;
+      }
+
+      open?.({
+        type: "error",
+        message: status
+          ? "Could not restore this lead. Please try again."
+          : "Could not reach the server. Check your connection and try again.",
+      });
     },
   });
 
+  return <RestoreButton onRestore={() => mutate()} isPending={isPending} />;
+}
+
+export default function LeadsTrashPage() {
   return (
     <ListView>
-      <div className="flex justify-between items-center mb-4">
-        <ListViewHeader />
-        <h2 className="text-muted-foreground">Deleted Leads</h2>
+      <div className="flex items-end justify-between gap-2">
+        <ListViewHeader title="Lead Trash" canCreate={false} />
+        <Badge variant="secondary" className="mb-1 gap-1.5 px-3 py-1">
+          <Trash2 aria-hidden="true" />
+          Deleted Leads
+        </Badge>
       </div>
-
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          const formData = new FormData(e.currentTarget);
-          const typedSearch = (formData.get("trash-search") as string) || "";
-
-          // 🌟 THE FIX: Pass "merge" as the second argument. 
-          // This tells Refine to cleanly overwrite state instead of triggering a fallback synchronization pass.
-          table.refineCore.setFilters([
-            {
-              field: "search",
-              operator: "contains",
-              value: typedSearch.trim() ? typedSearch.trim() : undefined,
-            },
-          ], "merge");
-        }}
-        className="flex gap-2 mb-4"
-      >
-        <input
-          type="text"
-          name="trash-search"
-          placeholder="Search name, phone, or email..."
-          className="border p-2 rounded w-72 text-sm focus:outline-none focus:ring-2 focus:ring-primary text-black bg-white"
-        />
-
-        <button
-          type="submit"
-          className="bg-blue-600 text-white px-4 py-2 rounded text-sm font-medium hover:bg-opacity-95"
-        >
-          Search
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            // 🌟 Clean up the input field element
-            const elements = document.getElementsByName("trash-search");
-            if (elements.length > 0) {
-              (elements[0] as HTMLInputElement).value = "";
-            }
-
-            // 🌟 Explicitly clear using "merge" behavior
-            table.refineCore.setFilters([], "merge");
-          }}
-          className="border border-gray-300 text-gray-700 px-3 py-2 rounded text-sm font-medium hover:bg-gray-50"
-        >
-          Clear
-        </button>
-      </form>
-
-
-
-      <DataTable table={table} />
+      <LeadsTable resource="leads-trash" actions={RestoreLead} />
     </ListView>
   );
 }
