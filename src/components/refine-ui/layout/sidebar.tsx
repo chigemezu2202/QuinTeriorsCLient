@@ -1,366 +1,175 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+import { ThemeToggle } from "@/components/refine-ui/theme/theme-toggle";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { SheetClose } from "@/components/ui/sheet";
 import {
-  Sidebar as ShadcnSidebar,
-  SidebarContent as ShadcnSidebarContent,
-  SidebarHeader as ShadcnSidebarHeader,
-  SidebarRail as ShadcnSidebarRail,
-  SidebarTrigger as ShadcnSidebarTrigger,
-  useSidebar as useShadcnSidebar,
+  Sidebar as SidebarPanel,
+  SidebarContent,
+  SidebarFooter,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarTrigger,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 import {
+  useActiveAuthProvider,
   useLink,
+  useLogout,
   useMenu,
   useRefineOptions,
   type TreeMenuItem,
 } from "@refinedev/core";
-import { ChevronRight, ListIcon } from "lucide-react";
-import React from "react";
+import { ChevronUp, List, LogOut, X } from "lucide-react";
+import { UserAvatar } from "./user-avatar";
 
 export function Sidebar() {
-  const { open } = useShadcnSidebar();
+  const { open, isMobile, setOpenMobile } = useSidebar();
+  const { title } = useRefineOptions();
   const { menuItems, selectedKey } = useMenu();
-
-  return (
-    <ShadcnSidebar collapsible="icon" className={cn("border-none")}>
-      <ShadcnSidebarRail />
-      <SidebarHeader />
-      <ShadcnSidebarContent
-        className={cn(
-          "transition-discrete",
-          "duration-200",
-          "flex",
-          "flex-col",
-          "gap-2",
-          "pt-2",
-          "pb-2",
-          "border-r",
-          "border-border",
-          {
-            "px-3": open,
-            "px-1": !open,
-          }
-        )}
-      >
-        {menuItems.map((item: TreeMenuItem) => (
-          <SidebarItem
-            key={item.key || item.name}
-            item={item}
-            selectedKey={selectedKey}
-          />
-        ))}
-      </ShadcnSidebarContent>
-    </ShadcnSidebar>
-  );
-}
-
-type MenuItemProps = {
-  item: TreeMenuItem;
-  selectedKey?: string;
-};
-
-function SidebarItem({ item, selectedKey }: MenuItemProps) {
-  const { open } = useShadcnSidebar();
-
-  if (item.meta?.group) {
-    return <SidebarItemGroup item={item} selectedKey={selectedKey} />;
-  }
-
-  if (item.children && item.children.length > 0) {
-    if (open) {
-      return <SidebarItemCollapsible item={item} selectedKey={selectedKey} />;
-    }
-    return <SidebarItemDropdown item={item} selectedKey={selectedKey} />;
-  }
-
-  return <SidebarItemLink item={item} selectedKey={selectedKey} />;
-}
-
-function SidebarItemGroup({ item, selectedKey }: MenuItemProps) {
-  const { children } = item;
-  const { open } = useShadcnSidebar();
-
-  return (
-    <div className={cn("border-t", "border-sidebar-border", "pt-4")}>
-      <span
-        className={cn(
-          "ml-3",
-          "block",
-          "text-xs",
-          "font-semibold",
-          "uppercase",
-          "text-muted-foreground",
-          "transition-all",
-          "duration-200",
-          {
-            "h-8": open,
-            "h-0": !open,
-            "opacity-0": !open,
-            "opacity-100": open,
-            "pointer-events-none": !open,
-            "pointer-events-auto": open,
-          }
-        )}
-      >
-        {getDisplayName(item)}
-      </span>
-      {children && children.length > 0 && (
-        <div className={cn("flex", "flex-col")}>
-          {children.map((child: TreeMenuItem) => (
-            <SidebarItem
-              key={child.key || child.name}
-              item={child}
-              selectedKey={selectedKey}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function SidebarItemCollapsible({ item, selectedKey }: MenuItemProps) {
-  const { name, children } = item;
-
-  const chevronIcon = (
-    <ChevronRight
-      className={cn(
-        "h-4",
-        "w-4",
-        "shrink-0",
-        "text-muted-foreground",
-        "transition-transform",
-        "duration-200",
-        "group-data-[state=open]:rotate-90"
-      )}
-    />
-  );
-
-  return (
-    <Collapsible key={`collapsible-${name}`} className={cn("w-full", "group")}>
-      <CollapsibleTrigger asChild>
-        <SidebarButton item={item} rightIcon={chevronIcon} />
-      </CollapsibleTrigger>
-      <CollapsibleContent className={cn("ml-6", "flex", "flex-col", "gap-2")}>
-        {children?.map((child: TreeMenuItem) => (
-          <SidebarItem
-            key={child.key || child.name}
-            item={child}
-            selectedKey={selectedKey}
-          />
-        ))}
-      </CollapsibleContent>
-    </Collapsible>
-  );
-}
-
-function SidebarItemDropdown({ item, selectedKey }: MenuItemProps) {
-  const { children } = item;
   const Link = useLink();
+  const compact = !isMobile && !open;
+  const toggleLabel = compact ? "Expand sidebar" : "Collapse sidebar";
+
+  const groups = new Map<string, TreeMenuItem[]>();
+  for (const item of menuItems) {
+    if (!item.route) continue;
+    const group = item.meta?.navGroup ?? "Workspace";
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group)!.push(item);
+  }
+
+  return (
+    <SidebarPanel collapsible="icon" className="border-none">
+      <SidebarHeader
+        className={cn(
+          "h-16 shrink-0 flex-row items-center border-b border-sidebar-border p-0 md:h-[75px]",
+          compact ? "mx-[3px] justify-center" : "mx-3.5 justify-between pl-2.5 pr-1"
+        )}
+      >
+        {!compact && (
+          <Link
+            to="/dashboard"
+            onClick={() => setOpenMobile(false)}
+            className="brand-name truncate text-sidebar-primary"
+          >
+            {title.text}
+          </Link>
+        )}
+        {isMobile ? (
+          <SheetClose
+            aria-label="Close navigation"
+            className="grid size-11 place-items-center rounded-md text-sidebar-primary hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none"
+          >
+            <X className="size-5" aria-hidden="true" />
+          </SheetClose>
+        ) : (
+          <SidebarTrigger
+            aria-label={toggleLabel}
+            aria-expanded={open}
+            aria-controls="primary-navigation"
+            title={toggleLabel}
+            className="size-10 text-sidebar-primary hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-sidebar-ring dark:hover:bg-sidebar-accent [&_svg]:size-[18px]"
+          />
+        )}
+      </SidebarHeader>
+
+      <SidebarContent className={cn("gap-0 [scrollbar-width:thin]", compact ? "px-[3px]" : "px-3.5")}>
+        <nav id="primary-navigation" aria-label="Main">
+          {Array.from(groups, ([group, items]) => (
+            <section
+              key={group}
+              className={cn(
+                "border-sidebar-border pb-[13px] [&+section]:border-t",
+                compact ? "pt-[13px]" : "pt-[18px]"
+              )}
+            >
+              <h2 className={compact ? "sr-only" : "mb-2.5 px-3 text-[10px] leading-3 font-semibold tracking-[0.16em] text-sidebar-foreground/80 uppercase"}>
+                {group}
+              </h2>
+              <SidebarMenu className="gap-0">
+                {items.map((item) => {
+                  const label = item.meta?.navLabel ?? item.label ?? item.name;
+                  const selected = item.key === selectedKey;
+
+                  return (
+                    <SidebarMenuItem key={item.key ?? item.name}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={selected}
+                        tooltip={compact ? { children: label, sideOffset: 8 } : undefined}
+                        className={cn(
+                          "h-11 gap-3 px-3 md:h-[39px] [&>svg]:size-[17px] [&>svg]:stroke-[1.8]",
+                          "group-data-[collapsible=icon]:h-[39px]! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:justify-center",
+                          "focus-visible:ring-inset data-[active=true]:bg-sidebar-primary data-[active=true]:font-semibold data-[active=true]:text-sidebar-primary-foreground"
+                        )}
+                      >
+                        <Link
+                          to={item.route!}
+                          aria-current={selected ? "page" : undefined}
+                          onClick={() => setOpenMobile(false)}
+                        >
+                          {item.icon ?? <List />}
+                          <span className={compact ? "sr-only" : undefined}>{label}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </section>
+          ))}
+        </nav>
+      </SidebarContent>
+
+      <SidebarFooter
+        className={cn(
+          "shrink-0 items-center border-t border-sidebar-border px-0 py-3",
+          compact ? "mx-[3px] flex-col" : "mx-3.5 flex-row justify-between"
+        )}
+      >
+        <AccountMenu compact={compact} />
+        {!isMobile && <ThemeToggle />}
+      </SidebarFooter>
+    </SidebarPanel>
+  );
+}
+
+function AccountMenu({ compact }: { compact: boolean }) {
+  const authProvider = useActiveAuthProvider();
+  const { mutate: logout, isPending } = useLogout();
+
+  if (!authProvider?.getIdentity) return null;
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <SidebarButton item={item} />
+      <DropdownMenuTrigger
+        aria-label="Account menu"
+        title={compact ? "Account menu" : undefined}
+        className="flex h-11 min-w-11 items-center justify-center gap-2 rounded-lg p-0.5 text-sm hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none"
+      >
+        <span className="text-foreground"><UserAvatar /></span>
+        {!compact && (
+          <>
+            Account
+            <ChevronUp className="mr-1 size-4" aria-hidden="true" />
+          </>
+        )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="right" align="start">
-        {children?.map((child: TreeMenuItem) => {
-          const { key: childKey } = child;
-          const isSelected = childKey === selectedKey;
-
-          return (
-            <DropdownMenuItem key={childKey || child.name} asChild>
-              <Link
-                to={child.route || ""}
-                className={cn("flex w-full items-center gap-2", {
-                  "bg-accent text-accent-foreground": isSelected,
-                })}
-              >
-                <ItemIcon
-                  icon={child.meta?.icon ?? child.icon}
-                  isSelected={isSelected}
-                />
-                <span>{getDisplayName(child)}</span>
-              </Link>
-            </DropdownMenuItem>
-          );
-        })}
+      <DropdownMenuContent side={compact ? "right" : "top"} align={compact ? "end" : "start"}>
+        <DropdownMenuItem disabled={isPending} onSelect={() => logout()} className="text-destructive focus:text-destructive">
+          <LogOut className="text-destructive" />
+          {isPending ? "Logging out..." : "Logout"}
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
 }
-
-function SidebarItemLink({ item, selectedKey }: MenuItemProps) {
-  const isSelected = item.key === selectedKey;
-
-  return <SidebarButton item={item} isSelected={isSelected} asLink={true} />;
-}
-
-function SidebarHeader() {
-  const { title } = useRefineOptions();
-  const { open, isMobile } = useShadcnSidebar();
-
-  return (
-    <ShadcnSidebarHeader
-      className={cn(
-        "p-0",
-        "h-16",
-        "border-b",
-        "border-border",
-        "flex-row",
-        "items-center",
-        "justify-between",
-        "overflow-hidden"
-      )}
-    >
-      <div
-        className={cn(
-          "whitespace-nowrap",
-          "flex",
-          "flex-row",
-          "h-full",
-          "items-center",
-          "justify-start",
-          "gap-2",
-          "transition-discrete",
-          "duration-200",
-          {
-            "pl-3": !open,
-            "pl-5": open,
-          }
-        )}
-      >
-        <div>{title.icon}</div>
-        <h2
-          className={cn(
-            "text-sm",
-            "font-bold",
-            "transition-opacity",
-            "duration-200",
-            {
-              "opacity-0": !open,
-              "opacity-100": open,
-            }
-          )}
-        >
-          {title.text}
-        </h2>
-      </div>
-
-      <ShadcnSidebarTrigger
-        className={cn("text-muted-foreground", "mr-1.5", {
-          "opacity-0": !open,
-          "opacity-100": open || isMobile,
-          "pointer-events-auto": open || isMobile,
-          "pointer-events-none": !open && !isMobile,
-        })}
-      />
-    </ShadcnSidebarHeader>
-  );
-}
-
-function getDisplayName(item: TreeMenuItem) {
-  return item.meta?.label ?? item.label ?? item.name;
-}
-
-type IconProps = {
-  icon: React.ReactNode;
-  isSelected?: boolean;
-};
-
-function ItemIcon({ icon, isSelected }: IconProps) {
-  return (
-    <div
-      className={cn("w-4", {
-        "text-muted-foreground": !isSelected,
-        "text-sidebar-primary-foreground": isSelected,
-      })}
-    >
-      {icon ?? <ListIcon />}
-    </div>
-  );
-}
-
-type SidebarButtonProps = React.ComponentProps<typeof Button> & {
-  item: TreeMenuItem;
-  isSelected?: boolean;
-  rightIcon?: React.ReactNode;
-  asLink?: boolean;
-  onClick?: () => void;
-};
-
-function SidebarButton({
-  item,
-  isSelected = false,
-  rightIcon,
-  asLink = false,
-  className,
-  onClick,
-  ...props
-}: SidebarButtonProps) {
-  const Link = useLink();
-
-  const buttonContent = (
-    <>
-      <ItemIcon icon={item.meta?.icon ?? item.icon} isSelected={isSelected} />
-      <span
-        className={cn("tracking-[-0.00875rem]", {
-          "flex-1": rightIcon,
-          "text-left": rightIcon,
-          "line-clamp-1": !rightIcon,
-          truncate: !rightIcon,
-          "font-normal": !isSelected,
-          "font-semibold": isSelected,
-          "text-sidebar-primary-foreground": isSelected,
-          "text-foreground": !isSelected,
-        })}
-      >
-        {getDisplayName(item)}
-      </span>
-      {rightIcon}
-    </>
-  );
-
-  return (
-    <Button
-      asChild={!!(asLink && item.route)}
-      variant="ghost"
-      size="lg"
-      className={cn(
-        "flex w-full items-center justify-start gap-2 py-2 !px-3 text-sm",
-        {
-          "bg-sidebar-primary": isSelected,
-          "hover:!bg-sidebar-primary/90": isSelected,
-          "text-sidebar-primary-foreground": isSelected,
-          "hover:text-sidebar-primary-foreground": isSelected,
-        },
-        className
-      )}
-      onClick={onClick}
-      {...props}
-    >
-      {asLink && item.route ? (
-        <Link to={item.route} className={cn("flex w-full items-center gap-2")}>
-          {buttonContent}
-        </Link>
-      ) : (
-        buttonContent
-      )}
-    </Button>
-  );
-}
-
-Sidebar.displayName = "Sidebar";

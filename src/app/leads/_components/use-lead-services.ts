@@ -4,14 +4,15 @@ import { leadErrorNotification } from "./lead";
 
 type Service = { id: string | number; name: string };
 
-// Forms need every option. Read-only views can stop once their IDs are resolved.
-export function useLeadServices(ids?: string[]) {
-  const enabled = !ids || ids.some(Boolean);
+// Forms need every option. The dashboard also needs the first page's total,
+// even if none of the recent leads has a service.
+export function useLeadServices(ids?: string[], { includeTotal = false } = {}) {
+  const enabled = includeTotal || !ids || ids.some(Boolean);
   const { query } = useInfiniteList<Service>({
     resource: "services",
     pagination: { pageSize: 100 },
     queryOptions: { enabled, retry: false },
-    errorNotification: leadErrorNotification,
+    errorNotification: includeTotal ? false : leadErrorNotification,
   });
   const { data, hasNextPage, isFetching, isError, fetchNextPage } = query;
   const names = useMemo(() => {
@@ -32,6 +33,8 @@ export function useLeadServices(ids?: string[]) {
 
   return {
     names,
+    total: data?.pages[0]?.total,
+    pending: query.isPending,
     loading: enabled && missing && !isError && (isFetching || hasNextPage),
     failed: enabled && missing && isError,
     retry: () => query.isFetchNextPageError ? fetchNextPage() : query.refetch(),

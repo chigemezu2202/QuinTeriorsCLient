@@ -1,42 +1,20 @@
 "use client";
 
-import { Header } from "@/components/refine-ui/layout/header";
-import { ThemeProvider } from "@/components/refine-ui/theme/theme-provider";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
-import { cn } from "@/lib/utils";
 import type { PropsWithChildren } from "react";
+import { Header } from "./header";
 import { Sidebar } from "./sidebar";
 
 export function Layout({ children }: PropsWithChildren) {
   return (
-    <ThemeProvider>
-      <SidebarProvider>
-        <Sidebar />
-        <SidebarInset>
-          <Header />
-          <main
-            className={cn(
-              "@container/main",
-              "container",
-              "mx-auto",
-              "relative",
-              "w-full",
-              "flex",
-              "flex-col",
-              "flex-1",
-              "px-2",
-              "pt-4",
-              "md:p-4",
-              "lg:px-6",
-              "lg:pt-6"
-            )}
-          >
-            {children}
-          </main>
-        </SidebarInset>
-      </SidebarProvider>
-    </ThemeProvider>
+    <SidebarProvider>
+      <Sidebar />
+      <SidebarInset className="min-w-0">
+        <Header />
+        <div className="@container/main relative flex w-full min-w-0 flex-1 flex-col p-3 md:p-5 lg:p-[30px]">
+          {children}
+        </div>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }
-
-Layout.displayName = "Layout";

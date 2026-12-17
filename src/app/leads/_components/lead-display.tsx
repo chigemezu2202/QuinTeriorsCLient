@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import type { LeadStatus } from "./lead";
 
 const statusStyles = {
@@ -8,9 +9,9 @@ const statusStyles = {
   closed: "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
 };
 
-export function LeadStatusBadge({ status }: { status: LeadStatus }) {
+export function LeadStatusBadge({ status, className }: { status: LeadStatus; className?: string }) {
   return (
-    <Badge variant="outline" className={`capitalize ${statusStyles[status]}`}>
+    <Badge variant="outline" className={cn("capitalize", statusStyles[status], className)}>
       {status}
     </Badge>
   );
