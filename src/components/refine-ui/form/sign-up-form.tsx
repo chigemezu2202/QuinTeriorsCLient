@@ -80,26 +80,11 @@ export const SignUpForm = () => {
         "min-h-svh"
       )}
     >
-      <div className={cn("flex", "items-center", "justify-center", "gap-2")}>
-        {title.icon && (
-          <div
-            className={cn("text-foreground", "[&>svg]:w-12", "[&>svg]:h-12")}
-          >
-            {title.icon}
-          </div>
-        )}
-      </div>
+      <div className="brand-name text-center text-primary">{title.text}</div>
 
       <Card className={cn("sm:w-[456px]", "p-12", "mt-6")}>
         <CardHeader className={cn("px-0")}>
-          <CardTitle
-            className={cn(
-              "text-green-600",
-              "dark:text-green-400",
-              "text-3xl",
-              "font-semibold"
-            )}
-          >
+          <CardTitle className="page-title font-normal leading-tight">
             Sign up
           </CardTitle>
           <CardDescription
@@ -152,13 +137,7 @@ export const SignUpForm = () => {
             <Button
               type="submit"
               size="lg"
-              className={cn(
-                "w-full",
-                "mt-6",
-                "bg-green-600",
-                "hover:bg-green-700",
-                "text-white"
-              )}
+              className="mt-6 w-full"
             >
               Sign up
             </Button>
@@ -228,8 +207,7 @@ export const SignUpForm = () => {
             <Link
               to="/login"
               className={cn(
-                "text-blue-600",
-                "dark:text-blue-400",
+                "text-primary",
                 "font-semibold",
                 "underline"
               )}

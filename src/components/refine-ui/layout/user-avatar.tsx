@@ -5,9 +5,7 @@ import { useGetIdentity } from "@refinedev/core";
 
 type User = {
   id: number;
-  firstName: string;
-  lastName: string;
-  fullName: string;
+  fullName?: string;
   email: string;
   avatar?: string;
 };
@@ -19,12 +17,13 @@ export function UserAvatar() {
     return <Skeleton className={cn("h-10", "w-10", "rounded-full")} />;
   }
 
-  const { fullName, avatar } = user;
+  const { fullName, email, avatar } = user;
+  const displayName = fullName?.trim() || email;
 
   return (
     <Avatar className={cn("h-10", "w-10")}>
-      {avatar && <AvatarImage src={avatar} alt={fullName} />}
-      <AvatarFallback>{getInitials(fullName)}</AvatarFallback>
+      {avatar && <AvatarImage src={avatar} alt={displayName} />}
+      <AvatarFallback>{getInitials(displayName)}</AvatarFallback>
     </Avatar>
   );
 }

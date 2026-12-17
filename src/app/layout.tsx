@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import React, { Suspense } from "react";
+import { ThemeProvider } from "@/components/refine-ui/theme/theme-provider";
 import { RefineContext } from "./_refine_context";
+import "./globals.css";
 
 export const metadata: Metadata = {
   title: "QuinTeriors Admin",
@@ -16,11 +18,13 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body>
-        <Suspense>
-          <RefineContext>{children}</RefineContext>
-        </Suspense>
+        <ThemeProvider>
+          <Suspense>
+            <RefineContext>{children}</RefineContext>
+          </Suspense>
+        </ThemeProvider>
       </body>
     </html>
   );

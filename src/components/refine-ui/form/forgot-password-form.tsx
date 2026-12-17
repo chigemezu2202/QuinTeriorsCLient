@@ -45,26 +45,11 @@ export const ForgotPasswordForm = () => {
         "min-h-svh"
       )}
     >
-      <div className={cn("flex", "items-center", "justify-center", "gap-2")}>
-        {title.icon && (
-          <div
-            className={cn("text-foreground", "[&>svg]:w-12", "[&>svg]:h-12")}
-          >
-            {title.icon}
-          </div>
-        )}
-      </div>
+      <div className="brand-name text-center text-primary">{title.text}</div>
 
       <Card className={cn("sm:w-[456px]", "p-12", "mt-6")}>
         <CardHeader className={cn("px-0")}>
-          <CardTitle
-            className={cn(
-              "text-blue-600",
-              "dark:text-blue-400",
-              "text-3xl",
-              "font-semibold"
-            )}
-          >
+          <CardTitle className="page-title font-normal leading-tight">
             Forgot password
           </CardTitle>
           <CardDescription
@@ -90,12 +75,7 @@ export const ForgotPasswordForm = () => {
                 />
                 <Button
                   type="submit"
-                  className={cn(
-                    "bg-blue-600",
-                    "hover:bg-blue-700",
-                    "text-white",
-                    "px-6"
-                  )}
+                  className="px-6"
                 >
                   Send
                 </Button>
