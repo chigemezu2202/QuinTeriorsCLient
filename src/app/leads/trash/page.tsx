@@ -2,11 +2,12 @@
 
 import { useInvalidate, useNotification, useOnError } from "@refinedev/core";
 import { useMutation } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
+import { Inbox } from "lucide-react";
+import Link from "next/link";
 
 import { RestoreButton } from "@/components/refine-ui/buttons/restore";
-import { ListView, ListViewHeader } from "@/components/refine-ui/views/list-view";
-import { Badge } from "@/components/ui/badge";
+import { WorkspaceBanner, bannerAction } from "@/components/refine-ui/layout/workspace-banner";
+import { Button } from "@/components/ui/button";
 import { dataProvider } from "@/providers/data-provider";
 import { LeadsTable, type LeadActionProps } from "../_components/leads-table";
 
@@ -70,15 +71,13 @@ function RestoreLead({ id }: LeadActionProps) {
 
 export default function LeadsTrashPage() {
   return (
-    <ListView>
-      <div className="flex items-end justify-between gap-2">
-        <ListViewHeader title="Lead Trash" canCreate={false} />
-        <Badge variant="secondary" className="mb-1 gap-1.5 px-3 py-1">
-          <Trash2 aria-hidden="true" />
-          Deleted Leads
-        </Badge>
-      </div>
+    <div className="flex flex-col gap-5">
+      <WorkspaceBanner title="Lead trash">
+        <Button asChild className={bannerAction}>
+          <Link href="/leads"><Inbox aria-hidden="true" /> Active leads</Link>
+        </Button>
+      </WorkspaceBanner>
       <LeadsTable resource="leads-trash" actions={RestoreLead} />
-    </ListView>
+    </div>
   );
 }

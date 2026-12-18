@@ -1,0 +1,81 @@
+/* One set of cells and actions reflows with the available workspace width. */
+.row {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "client status"
+    "service created"
+    "phone phone"
+    "email email"
+    "actions actions";
+  gap: 0.5rem 0.625rem;
+  padding: 1rem 1rem 0.5rem;
+  border-top: 1px solid var(--border);
+}
+
+.row > * {
+  min-width: 0;
+}
+
+.client { grid-area: client; }
+.phone { grid-area: phone; }
+.email { grid-area: email; }
+.service { grid-area: service; }
+.status { grid-area: status; }
+.created { grid-area: created; }
+.actions { grid-area: actions; }
+
+.status, .created {
+  justify-self: end;
+}
+
+.actions {
+  margin-top: 0.25rem;
+  padding-top: 0.375rem;
+  border-top: 1px solid var(--border);
+}
+
+/* Compact tables pair the service with the client and group contact links. */
+@container (min-width: 40rem) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 5.5rem 6rem 6.75rem;
+    grid-template-areas:
+      "client phone status created actions"
+      "service email status created actions";
+    padding: 0.875rem 1rem;
+    row-gap: 0.25rem;
+  }
+
+  .heading {
+    grid-template-areas: "client phone status created actions";
+    padding-block: 0;
+    min-height: 2.75rem;
+  }
+
+  .status, .created {
+    justify-self: start;
+  }
+
+  .actions {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    text-align: center;
+  }
+}
+
+@container (40rem <= width < 62rem) {
+  .row td:is(.email, .service) {
+    font-size: 0.75rem;
+  }
+}
+
+@container (min-width: 62rem) {
+  .row {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.45fr) minmax(0, 1.15fr) 5.75rem 6.375rem 6.75rem;
+    grid-template-areas: "client phone email service status created actions";
+    column-gap: 0.875rem;
+    padding-inline: 1.25rem;
+  }
+}

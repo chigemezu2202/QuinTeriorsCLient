@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { type Lead, leadErrorMessage, serviceId, serviceName } from "../leads/_components/lead";
-import { LeadLoadError, LeadStatusBadge, LeadTime } from "../leads/_components/lead-display";
+import { LeadAvatar, LeadLoadError, LeadStatusBadge, LeadTime } from "../leads/_components/lead-display";
 import type { useLeadServices } from "../leads/_components/use-lead-services";
 
 type RecentLeadsProps = {
@@ -14,11 +14,6 @@ type RecentLeadsProps = {
   retry: () => void;
   services: ReturnType<typeof useLeadServices>;
 };
-
-function initials(name: string) {
-  const words = name.trim().split(/\s+/);
-  return (words[0].charAt(0) + (words.length > 1 ? words[words.length - 1].charAt(0) : "")).toUpperCase();
-}
 
 export function RecentLeads({ leads, pending, error, retry, services }: RecentLeadsProps) {
   return (
@@ -60,11 +55,6 @@ export function RecentLeads({ leads, pending, error, retry, services }: RecentLe
 }
 
 const columns = "@min-[38rem]/main:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)_minmax(90px,0.6fr)_120px]";
-const badgeTint = {
-  new: "bg-sky-100",
-  contacted: "bg-amber-100",
-  closed: "bg-emerald-100",
-};
 
 function LeadRows({ leads, services }: Pick<RecentLeadsProps, "leads" | "services">) {
   return (
@@ -91,9 +81,7 @@ function LeadRows({ leads, services }: Pick<RecentLeadsProps, "leads" | "service
                   href={`/leads/show/${lead.id}`}
                   className="flex items-center gap-[9px] text-card-foreground after:absolute after:inset-0 focus-visible:outline-none"
                 >
-                  <span aria-hidden="true" className="grid size-[33px] shrink-0 place-items-center rounded-full bg-muted text-[11px] font-semibold text-primary">
-                    {initials(lead.name)}
-                  </span>
+                  <LeadAvatar name={lead.name} />
                   <span className="truncate" title={lead.name}>{lead.name}</span>
                 </Link>
               </td>
@@ -101,10 +89,7 @@ function LeadRows({ leads, services }: Pick<RecentLeadsProps, "leads" | "service
                 {service}
               </td>
               <td className="justify-self-end @min-[38rem]/main:justify-self-start">
-                <LeadStatusBadge
-                  status={lead.status}
-                  className={`rounded-full border-0 px-2.5 py-1 font-normal ${badgeTint[lead.status]}`}
-                />
+                <LeadStatusBadge status={lead.status} />
               </td>
               <td className="flex items-center justify-end whitespace-nowrap @min-[38rem]/main:justify-between">
                 <LeadTime value={lead.created_at} dateOnly />

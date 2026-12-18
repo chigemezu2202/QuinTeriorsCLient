@@ -1,13 +1,10 @@
-"use client";
-
-import { EditView, EditViewHeader } from "@/components/refine-ui/views/edit-view";
 import { LeadForm } from "../../_components/lead-form";
+import { LeadRecordLayout } from "../../_components/lead-record-layout";
 
 export default function LeadsEdit() {
   return (
-    <EditView>
-      <EditViewHeader />
+    <LeadRecordLayout action="edit">
       <LeadForm action="edit" />
-    </EditView>
+    </LeadRecordLayout>
   );
 }

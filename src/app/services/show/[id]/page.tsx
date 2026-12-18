@@ -1,65 +1,69 @@
 "use client";
 
 import { useShow } from "@refinedev/core";
+import { ArrowUpRight, Clock3, ImageIcon, Layers } from "lucide-react";
 
-import { ShowView, ShowViewHeader } from "@/components/refine-ui/views/show-view";
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
+import { RecordLayout, RecordLoadError, RecordPanel, RecordTime } from "@/components/refine-ui/layout/workspace-record";
+import { type Service, imageAddress, isFeatured, serviceErrorMessage } from "../../_components/service";
+import { FeaturedBadge, ServiceImage } from "../../_components/service-display";
 
 export default function ServicesShow() {
-  const { result: record, query } = useShow({ resource: "services" });
-
-  const { isLoading } = query;
+  const { result: service, query } = useShow<Service>({
+    resource: "services",
+    queryOptions: { retry: false },
+    errorNotification: false,
+  });
+  const image = imageAddress(service?.image_url);
 
   return (
-    <ShowView>
-      <ShowViewHeader />
-      <div className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>{record?.name || record?.id}</CardTitle>
-            <CardDescription>
-              <div className="flex items-center gap-4">
-                <Badge variant={record?.is_featured ? 'default' : 'secondary'}>{record?.is_featured ? 'Featured' : 'Not featured'}</Badge>
+    <RecordLayout resource="services" label="service" action="show">
+      {query.isError ? (
+        <RecordLoadError message={serviceErrorMessage(query.error)} retry={query.refetch} />
+      ) : !service ? (
+        <p role="status" className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">Loading service…</p>
+      ) : (
+        <div className="grid min-w-0 gap-[18px] @min-[46rem]/main:grid-cols-[1.1fr_0.9fr]">
+          <RecordPanel title="Service information" icon={Layers}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h3 className="text-xl font-semibold wrap-anywhere">{service.name}</h3>
+              <FeaturedBadge featured={isFeatured(service.is_featured)} />
+            </div>
+            <dl className="grid gap-5 text-sm wrap-anywhere [&_dt]:mb-1.5 [&_dt]:text-xs [&_dt]:text-muted-foreground">
+              <div>
+                <dt>Slug</dt>
+                <dd>{service.slug}</dd>
               </div>
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div>
-              <h4 className="text-sm font-medium mb-2">Name</h4>
-              <p className="text-sm text-muted-foreground">{record?.name ?? '-'}</p>
-            </div>
-            <Separator />
-            <div>
-              <h4 className="text-sm font-medium mb-2">Slug</h4>
-              <p className="text-sm text-muted-foreground">{record?.slug ?? '-'}</p>
-            </div>
-            <Separator />
-            <div>
-              <h4 className="text-sm font-medium mb-2">Description</h4>
-              <div className="prose prose-sm max-w-none text-muted-foreground">{record?.description || '-'}</div>
-            </div>
-            <Separator />
-            <div>
-              <h4 className="text-sm font-medium mb-2">Image URL</h4>
-              <p className="text-sm text-muted-foreground">{record?.image_url ?? '-'}</p>
-            </div>
-            <Separator />
-            <div>
-              <h4 className="text-sm font-medium mb-2">Featured</h4>
-              <p className="text-sm text-muted-foreground">{record?.is_featured ? 'Yes' : 'No'}</p>
-            </div>
-
-          </CardContent>
-        </Card>
-      </div>
-    </ShowView>
+              <div className="border-t pt-5">
+                <dt>Description</dt>
+                <dd className="leading-6 whitespace-pre-wrap">{service.description || "No description added"}</dd>
+              </div>
+              <div className="grid gap-4 border-t pt-5 @min-[30rem]/main:grid-cols-2">
+                {([["Created at", service.created_at], ["Updated at", service.updated_at]] as const).map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="flex items-center gap-2">
+                      <Clock3 className="size-3.5 text-primary" aria-hidden="true" /> {label}
+                    </dt>
+                    <dd><RecordTime value={value} /></dd>
+                  </div>
+                ))}
+              </div>
+            </dl>
+          </RecordPanel>
+          <RecordPanel title="Service image" icon={ImageIcon}>
+            <ServiceImage url={service.image_url} />
+            {service.image_url && (
+              <div className="grid gap-1.5 text-sm wrap-anywhere">
+                <h3 className="text-xs text-muted-foreground">Image URL</h3>
+                {image ? (
+                  <a href={image} target="_blank" rel="noreferrer" className="text-primary hover:underline">
+                    {service.image_url} <ArrowUpRight className="inline size-4" aria-hidden="true" />
+                  </a>
+                ) : service.image_url}
+              </div>
+            )}
+          </RecordPanel>
+        </div>
+      )}
+    </RecordLayout>
   );
 }
