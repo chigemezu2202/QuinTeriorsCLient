@@ -3,6 +3,10 @@
 import dataProviderSimpleRest, { axiosInstance } from "@refinedev/simple-rest";
 import Cookies from "js-cookie";
 import type {
+    BaseRecord,
+    CreateParams,
+    DeleteOneParams,
+    UpdateParams,
     GetListParams,
     GetOneParams,
     GetListResponse,
@@ -47,7 +51,31 @@ authHttpClient.interceptors.request.use((config) => {
 // ✅ BASE PROVIDER
 const baseProvider = dataProviderSimpleRest(API_URL, authHttpClient);
 
-// ✅ OVERRIDE ONLY WHAT IS BROKEN
+async function getServices(page: number, limit: number, category?: string) {
+    const { data } = await authHttpClient.get<{ data: { items: BaseRecord[]; total: number } }>(`${API_URL}/services`, {
+        params: { page, limit, category },
+    });
+    return { data: data.data.items, total: data.data.total };
+}
+
+// The API only supports collection reads. Stop as soon as the service is found.
+async function getService(id: GetOneParams["id"]) {
+    const limit = 100;
+    if (/^[1-9]\d*$/.test(String(id))) {
+        for (let page = 1; ; page++) {
+            const result = await getServices(page, limit);
+            const service = result.data.find((item) => String(item.id) === String(id));
+            if (service) return { data: service };
+            if (!result.data.length || page * limit >= result.total) break;
+        }
+    }
+    throw Object.assign(new Error("Service not found"), { statusCode: 404 });
+}
+const putResources = new Set(["services", "service-items", "testimonials", "portfolio", "gallery", "uploads"]);
+
+// The admin route is plural, while the API mounts the upload router at /upload.
+const resourcePath = (resource: string) => resource === "uploads" ? "upload" : resource;
+
 export const dataProvider = {
     ...baseProvider,
 
@@ -76,6 +104,41 @@ export const dataProvider = {
 
         const search = searchFilter && 'value' in searchFilter ? String(searchFilter.value) : undefined;
         const status = statusFilter && 'value' in statusFilter ? String(statusFilter.value) : undefined;
+
+        if (resource === "uploads") {
+            const type = filters?.find((f) => "field" in f && f.field === "file_type" && f.operator === "eq");
+            const res = await authHttpClient.get(`${API_URL}/upload`, {
+                params: { page, limit, search, file_type: type?.value, includeTypes: 1, sortField, sortOrder },
+            });
+            const { items, total, types } = res.data.data;
+            return { data: items, total, types };
+        }
+
+        if (resource === "services") {
+            return getServices(page, limit, search);
+        }
+
+        if (resource === "testimonials" || resource === "portfolio" || resource === "gallery") {
+            const eq = (field: string) => filters?.find((f) =>
+                "field" in f && f.field === field && f.operator === "eq"
+            )?.value;
+            const extra = resource !== "testimonials"
+                ? { category: eq("category"), includeCategories: params.meta?.includeCategories ? 1 : undefined }
+                : { rating: eq("rating") };
+            const res = await authHttpClient.get(`${API_URL}/${resource}`, {
+                params: { page, limit, search, ...extra, is_featured: resource === "gallery" ? undefined : eq("is_featured"), sortField, sortOrder },
+            });
+            const { items, total, categories } = res.data.data;
+            return { data: items, total, categories };
+        }
+
+        if (resource === "service-items") {
+            const parent = filters?.find((f) => "field" in f && f.field === "service_id" && f.operator === "eq");
+            const res = await authHttpClient.get(`${API_URL}/service-items`, {
+                params: { page, limit, search, service_id: parent?.value, sortField, sortOrder },
+            });
+            return { data: res.data.data.items, total: res.data.data.total };
+        }
 
         // Common query arguments for both routes
         const queryParams = { page, limit, sortField, sortOrder, search, status };
@@ -106,11 +169,31 @@ export const dataProvider = {
 
     getOne: async (params: GetOneParams): Promise<GetOneResponse<any>> => {
         const { resource, id } = params;
-        const res = await authHttpClient.get(`${API_URL}/${resource}/${id}`);
+        if (resource === "services") return getService(id);
+        const res = await authHttpClient.get(`${API_URL}/${resourcePath(resource)}/${id}`);
 
         return {
             data: res.data.data || res.data, // 👈 depending on your successResponse
         };
+    },
+
+    create: async <TData extends BaseRecord, TVariables>(params: CreateParams<TVariables>) => {
+        if (!putResources.has(params.resource)) return baseProvider.create<TData, TVariables>(params);
+        const path = params.resource === "uploads" ? "upload/image" : params.resource;
+        const res = await authHttpClient.post(`${API_URL}/${path}`, params.variables);
+        return { data: res.data.data as TData };
+    },
+
+    update: async <TData extends BaseRecord, TVariables>(params: UpdateParams<TVariables>) => {
+        if (!putResources.has(params.resource)) return baseProvider.update<TData, TVariables>(params);
+        const res = await authHttpClient.put(`${API_URL}/${resourcePath(params.resource)}/${params.id}`, params.variables);
+        return { data: res.data.data as TData };
+    },
+
+    deleteOne: async <TData extends BaseRecord, TVariables>(params: DeleteOneParams<TVariables>) => {
+        if (!putResources.has(params.resource)) return baseProvider.deleteOne<TData, TVariables>(params);
+        const res = await authHttpClient.delete(`${API_URL}/${resourcePath(params.resource)}/${params.id}`);
+        return { data: res.data.data as TData };
     },
 
     restoreLead: async (id: number) => {

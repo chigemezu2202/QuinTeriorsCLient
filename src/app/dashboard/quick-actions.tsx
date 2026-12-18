@@ -1,4 +1,5 @@
-import { useApiUrl, useCustomMutation, type HttpError } from "@refinedev/core";
+import { useImageUpload } from "@/components/refine-ui/forms/image-input";
+import { imageSource } from "@/lib/image-source";
 import { ChevronRight, FilePenLine, GalleryHorizontal, MessageSquareQuote, Upload } from "lucide-react";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
@@ -46,8 +47,6 @@ export function QuickActions() {
   );
 }
 
-type UploadResponse = { data: { file_url: string } };
-
 function UploadDialog() {
   return (
     <DialogContent>
@@ -61,11 +60,11 @@ function UploadDialog() {
 }
 
 function UploadForm() {
-  const apiUrl = useApiUrl();
-  const { mutate, mutation } = useCustomMutation<UploadResponse, HttpError, FormData>();
+  const { upload, uploading } = useImageUpload();
+  const [url, setUrl] = useState<string>();
   const [error, setError] = useState("");
 
-  function upload(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
     const file = values.get("image");
@@ -80,48 +79,42 @@ function UploadForm() {
     }
 
     setError("");
-    mutate({
-      url: `${apiUrl}/upload/image`,
-      method: "post",
-      values,
-      errorNotification: false,
-    });
+    try {
+      setUrl(imageSource(await upload(file)));
+    } catch {
+      setError("Could not upload this image. Please try again.");
+    }
   }
 
-  if (mutation.isSuccess) {
-    const response = mutation.data.data;
-    const path = response.data?.file_url;
-    const url = path?.startsWith("/uploads/") ? new URL(path, apiUrl) : null;
+  if (url) {
     return (
       <p role="status" className="text-sm">
         Image uploaded.{" "}
-        {url && (
-          <a className="text-primary underline" href={url.href} target="_blank" rel="noreferrer">
-            View image
-          </a>
-        )}
+        <a className="text-primary underline" href={url} target="_blank" rel="noreferrer">
+          View image
+        </a>
       </p>
     );
   }
 
   return (
-    <form onSubmit={upload} className="grid min-w-0 gap-4">
+    <form onSubmit={submit} className="grid min-w-0 gap-4">
       <Input
         name="image"
         type="file"
         accept="image/*"
         aria-label="Image"
         required
-        disabled={mutation.isPending}
-        onChange={() => { setError(""); mutation.reset(); }}
+        disabled={uploading}
+        onChange={() => setError("")}
       />
-      {(error || mutation.isError) && (
+      {error && (
         <p role="alert" className="text-sm text-destructive">
-          {error || "Could not upload this image. Please try again."}
+          {error}
         </p>
       )}
-      <Button disabled={mutation.isPending} type="submit">
-        {mutation.isPending ? "Uploading…" : "Upload image"}
+      <Button disabled={uploading} type="submit">
+        {uploading ? "Uploading…" : "Upload image"}
       </Button>
     </form>
   );

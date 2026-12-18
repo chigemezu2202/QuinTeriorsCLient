@@ -1,14 +1,13 @@
 "use client";
 
 import { useShow } from "@refinedev/core";
-import { Clock3, Mail, Phone } from "lucide-react";
-import { ShowView, ShowViewHeader } from "@/components/refine-ui/views/show-view";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
+import { ChevronDown, Clock3, Layers, Mail, MessageSquareText, Phone, UserRound } from "lucide-react";
+
 import {
   type Lead, leadErrorMessage, leadErrorNotification, serviceId, serviceName,
 } from "../../_components/lead";
-import { LeadLoadError, LeadStatusBadge, LeadTime } from "../../_components/lead-display";
+import { LeadAvatar, LeadLoadError, LeadStatusBadge, LeadTime } from "../../_components/lead-display";
+import { LeadPanel, LeadRecordLayout, recordGrid } from "../../_components/lead-record-layout";
 import { useLeadServices } from "../../_components/use-lead-services";
 
 export default function LeadsShow() {
@@ -21,80 +20,88 @@ export default function LeadsShow() {
   const services = useLeadServices(lead?.service?.name || lead?.service_name ? [] : [id]);
 
   return (
-    <ShowView>
-      <ShowViewHeader />
+    <LeadRecordLayout action="show">
       {query.isError ? (
         <LeadLoadError message={leadErrorMessage(query.error)} retry={query.refetch} />
       ) : !lead ? (
-        <p role="status">Loading lead...</p>
+        <p role="status" className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">Loading lead…</p>
       ) : (
-        <Card>
-          <CardHeader>
-            <div className="flex flex-wrap items-center gap-3">
-              <CardTitle className="break-words text-xl">{lead.name}</CardTitle>
-              <LeadStatusBadge status={lead.status} />
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <dl className="grid gap-5 text-sm sm:grid-cols-2 lg:grid-cols-3">
-              <div className="space-y-1">
-                <dt className="text-muted-foreground">Phone</dt>
-                <dd>
-                  <a href={`tel:${lead.phone}`} className="inline-flex items-center gap-2 hover:underline">
-                    <Phone className="size-4" aria-hidden="true" />{lead.phone}
-                  </a>
-                </dd>
+        <>
+          <div className={recordGrid}>
+            <LeadPanel title="Contact details" icon={UserRound}>
+              <div className="flex items-center gap-3">
+                <LeadAvatar name={lead.name} className="size-12 text-sm" />
+                <div className="grid min-w-0 gap-1.5">
+                  <h3 className="text-lg leading-6 font-semibold wrap-anywhere">{lead.name}</h3>
+                  <LeadStatusBadge status={lead.status} />
+                </div>
               </div>
-              <div className="min-w-0 space-y-1">
-                <dt className="text-muted-foreground">Email</dt>
-                <dd>
-                  {lead.email ? (
-                    <a href={`mailto:${lead.email}`} className="flex items-center gap-2 break-all hover:underline">
-                      <Mail className="size-4 shrink-0" aria-hidden="true" />{lead.email}
-                    </a>
-                  ) : "—"}
-                </dd>
+              <dl className="grid gap-4 border-t pt-5 text-sm">
+                <div>
+                  <dt className="mb-1.5 flex items-center gap-2 text-xs text-muted-foreground">
+                    <Phone aria-hidden="true" className="size-3.5 text-primary" /> Phone
+                  </dt>
+                  <dd className="wrap-anywhere">
+                    <a href={`tel:${lead.phone}`} className="hover:text-primary hover:underline">{lead.phone}</a>
+                  </dd>
+                </div>
+                <div>
+                  <dt className="mb-1.5 flex items-center gap-2 text-xs text-muted-foreground">
+                    <Mail aria-hidden="true" className="size-3.5 text-primary" /> Email
+                  </dt>
+                  <dd className="wrap-anywhere">
+                    {lead.email ? (
+                      <a href={`mailto:${lead.email}`} className="hover:text-primary hover:underline">{lead.email}</a>
+                    ) : "—"}
+                  </dd>
+                </div>
+              </dl>
+            </LeadPanel>
+
+            <LeadPanel title="Enquiry details" icon={MessageSquareText}>
+              <div className="grid gap-2">
+                <h3 className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <Layers aria-hidden="true" className="size-3.5 text-primary" /> Service
+                </h3>
+                <p className="font-semibold wrap-anywhere">
+                  {serviceName(lead, services.names) || (services.loading ? "Loading…" : id ? "Unavailable" : "—")}
+                </p>
+                {services.failed && (
+                  <LeadLoadError message="Could not load the service name." retry={services.retry} />
+                )}
               </div>
-              <div className="space-y-1">
-                <dt className="text-muted-foreground">Service</dt>
-                <dd className="break-words">
-                  {serviceName(lead, services.names) ||
-                    (services.loading ? "Loading..." : id ? "Unavailable" : "—")}
-                </dd>
+              <div className="grid gap-2 border-t pt-5">
+                <h3 className="text-xs text-muted-foreground">Message</h3>
+                <p className="text-sm leading-6 whitespace-pre-wrap wrap-anywhere">{lead.message || "—"}</p>
               </div>
+            </LeadPanel>
+          </div>
+
+          <section className="rounded-xl border bg-card text-sm text-card-foreground">
+            <dl className="grid gap-4 p-5 @min-[32rem]/main:grid-cols-2">
+              {([["Created at", lead.created_at], ["Updated at", lead.updated_at]] as const).map(([label, value]) => (
+                <div key={label} className="grid gap-1.5">
+                  <dt className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <Clock3 className="size-3.5 text-primary" aria-hidden="true" /> {label}
+                  </dt>
+                  <dd><LeadTime value={value} /></dd>
+                </div>
+              ))}
             </dl>
-            {services.failed && (
-              <LeadLoadError message="Could not load the service name." retry={services.retry} />
-            )}
-            <Separator />
-            <div className="space-y-2">
-              <h3 className="text-sm font-medium">Message</h3>
-              <p className="whitespace-pre-wrap break-words text-sm leading-6">{lead.message || "—"}</p>
-            </div>
-            <Separator />
-            <dl className="grid gap-4 text-sm sm:grid-cols-2">
-              <div className="space-y-1">
-                <dt className="flex items-center gap-1.5 text-muted-foreground">
-                  <Clock3 className="size-4" aria-hidden="true" />Created At
-                </dt>
-                <dd><LeadTime value={lead.created_at} /></dd>
-              </div>
-              <div className="space-y-1">
-                <dt className="text-muted-foreground">Updated At</dt>
-                <dd><LeadTime value={lead.updated_at} /></dd>
-              </div>
-            </dl>
-            <details className="rounded-md border px-4 py-3 text-sm">
-              <summary className="cursor-pointer font-medium">Submission details</summary>
-              <dl className="mt-3 grid gap-3 break-words">
-                <div><dt className="text-muted-foreground">Lead ID</dt><dd>{lead.id}</dd></div>
-                <div><dt className="text-muted-foreground">IP address</dt><dd>{lead.ip_address || "—"}</dd></div>
-                <div><dt className="text-muted-foreground">User agent</dt><dd>{lead.user_agent || "—"}</dd></div>
+            <details className="group border-t">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-5 py-4 font-semibold hover:text-primary">
+                Submission details
+                <ChevronDown aria-hidden="true" className="size-4 text-primary group-open:rotate-180" />
+              </summary>
+              <dl className="grid gap-4 px-5 pb-5 wrap-anywhere @min-[40rem]/main:grid-cols-[1fr_2fr_4fr] [&_dt]:mb-1.5 [&_dt]:text-xs [&_dt]:text-muted-foreground">
+                <div><dt>Lead ID</dt><dd>{lead.id}</dd></div>
+                <div><dt>IP address</dt><dd>{lead.ip_address || "—"}</dd></div>
+                <div><dt>User agent</dt><dd>{lead.user_agent || "—"}</dd></div>
               </dl>
             </details>
-          </CardContent>
-        </Card>
+          </section>
+        </>
       )}
-    </ShowView>
+    </LeadRecordLayout>
   );
 }

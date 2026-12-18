@@ -50,9 +50,9 @@ export function LeadFilters({ filters, onApply }: LeadFiltersProps) {
     <div
       role="search"
       aria-label="Filter leads"
-      className="flex flex-wrap items-center gap-2 sm:gap-3"
+      className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5 @min-[36rem]/main:flex @min-[36rem]/main:gap-3"
     >
-      <div className="relative w-full sm:max-w-sm sm:flex-1">
+      <div className="relative col-span-2 min-w-0 flex-1 @min-[40rem]/main:max-w-md">
         <Search
           aria-hidden="true"
           className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
@@ -61,7 +61,7 @@ export function LeadFilters({ filters, onApply }: LeadFiltersProps) {
           type="search"
           aria-label="Search leads by name, email or status"
           placeholder="Search name, email or status..."
-          className="pl-9"
+          className="h-11 rounded-lg border-border bg-muted/50 pl-9 shadow-none @min-[40rem]/main:h-10"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           onKeyDown={(event) => {
@@ -75,11 +75,11 @@ export function LeadFilters({ filters, onApply }: LeadFiltersProps) {
         value={status}
         onValueChange={(value) => onApply(buildFilters(search, value))}
       >
-        <SelectTrigger aria-label="Filter by status" className="flex-1 sm:w-44 sm:flex-none">
-          <SelectValue placeholder="All Statuses" />
+        <SelectTrigger aria-label="Filter by status" className="w-full rounded-lg border-border shadow-none data-[size=default]:h-11 @min-[36rem]/main:w-40 @min-[40rem]/main:data-[size=default]:h-10">
+          <SelectValue placeholder="All statuses" />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">All Statuses</SelectItem>
+          <SelectItem value="all">All statuses</SelectItem>
           {statuses.map((value) => (
             <SelectItem key={value} value={value}>
               {value[0].toUpperCase() + value.slice(1)}
@@ -89,7 +89,8 @@ export function LeadFilters({ filters, onApply }: LeadFiltersProps) {
       </Select>
       <Button
         type="button"
-        variant="outline"
+        variant="ghost"
+        className="h-11 text-primary @min-[40rem]/main:h-10"
         disabled={!search && !filters.length}
         onClick={() => {
           setSearch("");

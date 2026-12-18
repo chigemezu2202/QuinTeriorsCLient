@@ -1,13 +1,10 @@
-"use client";
-
-import { CreateView, CreateViewHeader } from "@/components/refine-ui/views/create-view";
 import { LeadForm } from "../_components/lead-form";
+import { LeadRecordLayout } from "../_components/lead-record-layout";
 
 export default function LeadsCreate() {
   return (
-    <CreateView>
-      <CreateViewHeader />
+    <LeadRecordLayout action="create">
       <LeadForm action="create" />
-    </CreateView>
+    </LeadRecordLayout>
   );
 }
