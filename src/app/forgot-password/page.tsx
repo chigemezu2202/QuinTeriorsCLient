@@ -1,23 +1,11 @@
+import type { Metadata } from "next";
 import { ForgotPasswordForm } from "@/components/refine-ui/form/forgot-password-form";
-import { authProviderServer } from "@providers/auth-provider/auth-provider.server";
-import { redirect } from "next/navigation";
 
-export default async function ForgotPassword() {
-  const data = await getData();
+export const metadata: Metadata = {
+  title: "Forgot password | QuinTeriors",
+  robots: { index: false, follow: false },
+};
 
-  if (data.authenticated) {
-    redirect(data?.redirectTo || "/");
-  }
-
+export default function ForgotPassword() {
   return <ForgotPasswordForm />;
-}
-
-async function getData() {
-  const { authenticated, redirectTo, error } = await authProviderServer.check();
-
-  return {
-    authenticated,
-    redirectTo,
-    error,
-  };
 }

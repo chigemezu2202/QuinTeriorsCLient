@@ -178,10 +178,10 @@ export const RefineContext = ({ children }: RefineContextProps) => {
           {
             name: "settings",
             list: "/settings",
-            create: "/settings/create",
             edit: "/settings/edit/:id",
-            show: "/settings/show/:id",
             meta: {
+              canCreate: false,
+              canShow: false,
               canDelete: false,
               label: "Settings",
               navGroup: "Administration",

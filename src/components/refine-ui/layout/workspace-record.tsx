@@ -14,11 +14,12 @@ export type RecordLayoutProps = {
   label: string;
   title?: string;
   editLabel?: string;
+  canEdit?: boolean;
   action: "create" | "edit" | "show";
   children: ReactNode;
 };
 
-export function RecordLayout({ resource, label, title, editLabel, action, children }: RecordLayoutProps) {
+export function RecordLayout({ resource, label, title, editLabel, canEdit = true, action, children }: RecordLayoutProps) {
   const titles = { create: `New ${label}`, edit: `Edit ${label}`, show: `${label[0].toUpperCase()}${label.slice(1)} details` };
   const back = useBack();
   const { id } = useResourceParams();
@@ -33,7 +34,7 @@ export function RecordLayout({ resource, label, title, editLabel, action, childr
         }
       >
         {action !== "create" && <RefreshButton resource={resource} recordItemId={id} variant="outline" className={bannerOutline} />}
-        {action === "show" && (
+        {action === "show" && canEdit && (
           <EditButton recordItemId={id} resource={resource} className={bannerAction}>
             <Pencil aria-hidden="true" /> {editLabel ?? `Edit ${label}`}
           </EditButton>

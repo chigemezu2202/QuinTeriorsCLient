@@ -1,23 +1,13 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { SignInForm } from "@/components/refine-ui/form/sign-in-form";
 import { authProviderServer } from "@providers/auth-provider/auth-provider.server";
-import { redirect } from "next/navigation";
+
+export const metadata: Metadata = { title: "Sign in | QuinTeriors" };
 
 export default async function Login() {
-  const data = await getData();
-
-  if (data.authenticated) {
-    redirect(data?.redirectTo || "/");
-  }
+  const { authenticated } = await authProviderServer.check();
+  if (authenticated) redirect("/dashboard");
 
   return <SignInForm />;
-}
-
-async function getData() {
-  const { authenticated, redirectTo, error } = await authProviderServer.check();
-
-  return {
-    authenticated,
-    redirectTo,
-    error,
-  };
 }
