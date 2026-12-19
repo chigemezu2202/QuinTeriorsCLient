@@ -1,41 +1,18 @@
+import { useCurrentAdmin } from "@/app/admins/_components/admin-data";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
-import { useGetIdentity } from "@refinedev/core";
-
-type User = {
-  id: number;
-  fullName?: string;
-  email: string;
-  avatar?: string;
-};
 
 export function UserAvatar() {
-  const { data: user, isLoading: userIsLoading } = useGetIdentity<User>();
+  const { result: user } = useCurrentAdmin();
+  if (!user) return <Skeleton className="size-10 rounded-full" />;
 
-  if (userIsLoading || !user) {
-    return <Skeleton className={cn("h-10", "w-10", "rounded-full")} />;
-  }
-
-  const { fullName, email, avatar } = user;
-  const displayName = fullName?.trim() || email;
-
+  const name = user.full_name || user.email;
+  const parts = name.trim().split(/\s+/);
+  const initials = parts[0].charAt(0) + (parts.length > 1 ? parts[parts.length - 1].charAt(0) : "");
   return (
-    <Avatar className={cn("h-10", "w-10")}>
-      {avatar && <AvatarImage src={avatar} alt={displayName} />}
-      <AvatarFallback>{getInitials(displayName)}</AvatarFallback>
+    <Avatar className="size-10">
+      {user.photo && <AvatarImage src={user.photo} alt="" className="object-cover" />}
+      <AvatarFallback>{initials.toUpperCase()}</AvatarFallback>
     </Avatar>
   );
 }
-
-const getInitials = (name = "") => {
-  const names = name.split(" ");
-  let initials = names[0].substring(0, 1).toUpperCase();
-
-  if (names.length > 1) {
-    initials += names[names.length - 1].substring(0, 1).toUpperCase();
-  }
-  return initials;
-};
-
-UserAvatar.displayName = "UserAvatar";

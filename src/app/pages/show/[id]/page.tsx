@@ -1,70 +1,67 @@
 "use client";
 
 import { useShow } from "@refinedev/core";
+import { Clock3, FileText, Search } from "lucide-react";
 
-import { ShowView, ShowViewHeader } from "@/components/refine-ui/views/show-view";
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
+import { RecordLayout, RecordLoadError, RecordPanel, RecordTime } from "@/components/refine-ui/layout/workspace-record";
+import { type SitePage, pageError } from "../../_components/page-data";
+import { PageStatus } from "../../_components/page-status";
 
 export default function PagesShow() {
-  const { result: record, query } = useShow({ resource: "pages" });
-
-  const { isLoading } = query;
+  const { result: record, query } = useShow<SitePage>({
+    resource: "pages",
+    queryOptions: { retry: false },
+    errorNotification: false,
+  });
 
   return (
-    <ShowView>
-      <ShowViewHeader />
-<div className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>{record?.title || record?.id}</CardTitle>
-            <CardDescription>
-              <div className="flex items-center gap-4">
-                <Badge variant={record?.is_published ? 'default' : 'secondary'}>{record?.is_published ? 'Published' : 'Not published'}</Badge>
+    <RecordLayout resource="pages" label="page" action="show">
+      {query.isError ? (
+        <RecordLoadError message={pageError(query.error)} retry={query.refetch} />
+      ) : !record ? (
+        <p role="status" className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">Loading page…</p>
+      ) : (
+        <div className="grid min-w-0 items-start gap-[18px] @min-[48rem]/main:grid-cols-[minmax(0,1.6fr)_minmax(18rem,1fr)]">
+          <RecordPanel title="Page content" icon={FileText}>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0 flex-1 basis-44">
+                <h3 className="font-serif text-[28px] leading-tight wrap-anywhere">{record.title}</h3>
+                <p className="mt-2 text-sm wrap-anywhere text-muted-foreground">/{record.slug}</p>
               </div>
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div>
-              <h4 className="text-sm font-medium mb-2">Title</h4>
-              <p className="text-sm text-muted-foreground">{record?.title ?? '-'}</p>
+              <PageStatus value={record.is_published} />
             </div>
-            <Separator />
-            <div>
-              <h4 className="text-sm font-medium mb-2">Slug</h4>
-              <p className="text-sm text-muted-foreground">{record?.slug ?? '-'}</p>
+            <div className="border-t pt-5 text-[15px] leading-7 whitespace-pre-wrap wrap-anywhere">
+              {record.content || <span className="text-muted-foreground">No content yet</span>}
             </div>
-            <Separator />
-            <div>
-              <h4 className="text-sm font-medium mb-2">Content</h4>
-              <div className="prose prose-sm max-w-none text-muted-foreground">{record?.content || '-'}</div>
-            </div>
-            <Separator />
-            <div>
-              <h4 className="text-sm font-medium mb-2">Meta title</h4>
-              <p className="text-sm text-muted-foreground">{record?.meta_title ?? '-'}</p>
-            </div>
-            <Separator />
-            <div>
-              <h4 className="text-sm font-medium mb-2">Meta description</h4>
-              <div className="prose prose-sm max-w-none text-muted-foreground">{record?.meta_description || '-'}</div>
-            </div>
-            <Separator />
-            <div>
-              <h4 className="text-sm font-medium mb-2">Published</h4>
-              <p className="text-sm text-muted-foreground">{record?.is_published ? 'Yes' : 'No'}</p>
-            </div>
-
-          </CardContent>
-        </Card>
-      </div>
-    </ShowView>
+          </RecordPanel>
+          <div className="grid min-w-0 gap-[18px]">
+            <RecordPanel title="Search appearance" icon={Search}>
+              <dl className="grid min-w-0 gap-4 text-sm wrap-anywhere">
+                <div>
+                  <dt className="mb-1.5 text-xs text-muted-foreground">Meta title</dt>
+                  <dd>{record.meta_title || "Not set"}</dd>
+                </div>
+                <div>
+                  <dt className="mb-1.5 text-xs text-muted-foreground">Meta description</dt>
+                  <dd className="leading-6 whitespace-pre-wrap">{record.meta_description || "Not set"}</dd>
+                </div>
+              </dl>
+            </RecordPanel>
+            <RecordPanel title="Activity" icon={Clock3}>
+              <dl className="flex flex-wrap gap-x-6 gap-y-4 text-sm">
+                <div>
+                  <dt className="mb-1.5 text-xs text-muted-foreground">Created at</dt>
+                  <dd><RecordTime value={record.created_at} /></dd>
+                </div>
+                <div>
+                  <dt className="mb-1.5 text-xs text-muted-foreground">Updated at</dt>
+                  <dd><RecordTime value={record.updated_at} /></dd>
+                </div>
+              </dl>
+            </RecordPanel>
+          </div>
+        </div>
+      )}
+    </RecordLayout>
   );
 }

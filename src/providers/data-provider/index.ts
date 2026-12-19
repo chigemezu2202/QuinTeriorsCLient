@@ -51,6 +51,12 @@ authHttpClient.interceptors.request.use((config) => {
 // ✅ BASE PROVIDER
 const baseProvider = dataProviderSimpleRest(API_URL, authHttpClient);
 
+// Settings is a single record. Only updates take an ID.
+async function getSettings() {
+    const { data } = await authHttpClient.get(`${API_URL}/settings`);
+    return data.data;
+}
+
 async function getServices(page: number, limit: number, category?: string) {
     const { data } = await authHttpClient.get<{ data: { items: BaseRecord[]; total: number } }>(`${API_URL}/services`, {
         params: { page, limit, category },
@@ -71,7 +77,7 @@ async function getService(id: GetOneParams["id"]) {
     }
     throw Object.assign(new Error("Service not found"), { statusCode: 404 });
 }
-const putResources = new Set(["services", "service-items", "testimonials", "portfolio", "gallery", "uploads"]);
+const putResources = new Set(["services", "service-items", "testimonials", "portfolio", "gallery", "uploads", "pages", "admins"]);
 
 // The admin route is plural, while the API mounts the upload router at /upload.
 const resourcePath = (resource: string) => resource === "uploads" ? "upload" : resource;
@@ -104,6 +110,26 @@ export const dataProvider = {
 
         const search = searchFilter && 'value' in searchFilter ? String(searchFilter.value) : undefined;
         const status = statusFilter && 'value' in statusFilter ? String(statusFilter.value) : undefined;
+
+        if (resource === "settings") {
+            return { data: [await getSettings()], total: 1 };
+        }
+
+        if (resource === "admins") {
+            const role = filters?.find((f) => "field" in f && f.field === "role" && f.operator === "eq");
+            const res = await authHttpClient.get(`${API_URL}/admins`, {
+                params: { page, limit, search, role: role?.value, sortField, sortOrder },
+            });
+            return { data: res.data.data.items, total: res.data.data.total };
+        }
+
+        if (resource === "pages") {
+            const published = filters?.find((f) => "field" in f && f.field === "is_published" && f.operator === "eq");
+            const res = await authHttpClient.get(`${API_URL}/pages`, {
+                params: { page, limit, search, is_published: published?.value, sortField, sortOrder },
+            });
+            return { data: res.data.data.items, total: res.data.data.total };
+        }
 
         if (resource === "uploads") {
             const type = filters?.find((f) => "field" in f && f.field === "file_type" && f.operator === "eq");
@@ -169,6 +195,7 @@ export const dataProvider = {
 
     getOne: async (params: GetOneParams): Promise<GetOneResponse<any>> => {
         const { resource, id } = params;
+        if (resource === "settings") return { data: await getSettings() };
         if (resource === "services") return getService(id);
         const res = await authHttpClient.get(`${API_URL}/${resourcePath(resource)}/${id}`);
 
@@ -185,7 +212,7 @@ export const dataProvider = {
     },
 
     update: async <TData extends BaseRecord, TVariables>(params: UpdateParams<TVariables>) => {
-        if (!putResources.has(params.resource)) return baseProvider.update<TData, TVariables>(params);
+        if (params.resource !== "settings" && !putResources.has(params.resource)) return baseProvider.update<TData, TVariables>(params);
         const res = await authHttpClient.put(`${API_URL}/${resourcePath(params.resource)}/${params.id}`, params.variables);
         return { data: res.data.data as TData };
     },

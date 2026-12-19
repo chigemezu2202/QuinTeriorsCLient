@@ -5,6 +5,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SheetClose } from "@/components/ui/sheet";
@@ -28,7 +29,8 @@ import {
   useRefineOptions,
   type TreeMenuItem,
 } from "@refinedev/core";
-import { ChevronUp, List, LogOut, X } from "lucide-react";
+import Link from "next/link";
+import { ChevronUp, KeyRound, List, LogOut, UserRound, X } from "lucide-react";
 import { UserAvatar } from "./user-avatar";
 
 export function Sidebar() {
@@ -144,6 +146,7 @@ export function Sidebar() {
 }
 
 function AccountMenu({ compact }: { compact: boolean }) {
+  const { setOpenMobile } = useSidebar();
   const authProvider = useActiveAuthProvider();
   const { mutate: logout, isPending } = useLogout();
 
@@ -164,8 +167,19 @@ function AccountMenu({ compact }: { compact: boolean }) {
           </>
         )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent side={compact ? "right" : "top"} align={compact ? "end" : "start"}>
-        <DropdownMenuItem disabled={isPending} onSelect={() => logout()} className="text-destructive focus:text-destructive">
+      <DropdownMenuContent side={compact ? "right" : "top"} align={compact ? "end" : "start"} className="w-52">
+        <DropdownMenuItem asChild className="min-h-11">
+          <Link href="/profile" onClick={() => setOpenMobile(false)}>
+            <UserRound aria-hidden="true" /> My profile
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild className="min-h-11">
+          <Link href="/profile/change-password" onClick={() => setOpenMobile(false)}>
+            <KeyRound aria-hidden="true" /> Change password
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem disabled={isPending} onSelect={() => logout()} className="min-h-11 text-destructive focus:text-destructive">
           <LogOut className="text-destructive" />
           {isPending ? "Logging out..." : "Logout"}
         </DropdownMenuItem>
